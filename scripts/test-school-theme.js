@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { SchoolSettings } = require('../src/models');
+const { SchoolSettings, StudentEnrollmentSnapshot } = require('../src/models');
 const { validateSchoolLogo } = require('../src/services/school-logo');
 
 function createSettings(primaryColor, schoolLogoOffsetX, schoolLogoOffsetY) {
@@ -25,6 +25,16 @@ assert.ok(createSettings('red').validateSync().errors.primaryColor);
 assert.equal(createSettings(undefined, -25, 25).validateSync(), undefined);
 assert.ok(createSettings(undefined, 26, 0).validateSync().errors.schoolLogoOffsetX);
 assert.ok(createSettings(undefined, 0, 1.5).validateSync().errors.schoolLogoOffsetY);
+assert.equal(new StudentEnrollmentSnapshot({
+  schoolId: 'school-test',
+  academicYear: '2026/2027',
+  studentCount: 3
+}).validateSync(), undefined);
+assert.ok(new StudentEnrollmentSnapshot({
+  schoolId: 'school-test',
+  academicYear: '2026/2027',
+  studentCount: -1
+}).validateSync().errors.studentCount);
 assert.equal(validateSchoolLogo(''), '');
 assert.equal(validateSchoolLogo('data:image/png;base64,iVBORw0KGgo='), 'data:image/png;base64,iVBORw0KGgo=');
 assert.throws(() => validateSchoolLogo('data:image/png;base64,YWJj'), /contents do not match/);

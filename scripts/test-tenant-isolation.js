@@ -1,9 +1,13 @@
 const assert = require('node:assert/strict');
 const {
   Assignment,
-  Student
+  Student,
+  StudentEnrollmentSnapshot
 } = require('../src/models');
+const { tenantModels } = require('../src/services/tenant-models');
 const { runAsSuperAdmin, runWithTenant } = require('../src/services/tenant-context');
+
+assert.ok(tenantModels.includes(StudentEnrollmentSnapshot));
 
 async function runHook(
   Model,
@@ -88,6 +92,15 @@ async function verifyWriteScoping() {
   await runHook(Student, 'findOneAndReplace', findAndReplace);
   assert.equal(findAndReplace.getFilter().schoolId, 'school-a');
   assert.equal(findAndReplace.getUpdate().schoolId, 'school-a');
+
+  const snapshotUpsert = StudentEnrollmentSnapshot.findOneAndUpdate(
+    { academicYear: '2026/2027', schoolId: 'school-b' },
+    { $set: { studentCount: 3, schoolId: 'school-b' } },
+    { upsert: true }
+  );
+  await runHook(StudentEnrollmentSnapshot, 'findOneAndUpdate', snapshotUpsert);
+  assert.equal(snapshotUpsert.getFilter().schoolId, 'school-a');
+  assert.equal(snapshotUpsert.getUpdate().$setOnInsert.schoolId, 'school-a');
 }
 
 async function verifyAggregateScoping() {

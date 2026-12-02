@@ -12,9 +12,41 @@
  */
 const express = require('express');
 const { authenticate, authorize, asyncHandler } = require('../middleware/auth');
-const { Student, Teacher, ClassRecord, FeeRecord, SchoolSettings } = require('../models');
+const {
+  Student,
+  Teacher,
+  ClassRecord,
+  FeeRecord,
+  SchoolSettings,
+  StudentEnrollmentSnapshot
+} = require('../models');
+const { captureEnrollmentSnapshot } = require('../services/enrollment-history');
 
 const router = express.Router();
+
+/**
+ * @openapi
+ * /api/dashboard/enrollment-history:
+ *   get:
+ *     tags: [Dashboard]
+ *     summary: Get student counts recorded for each academic session
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200:
+ *         description: Enrollment snapshots
+ */
+router.get('/dashboard/enrollment-history', authenticate, authorize(['admin']), asyncHandler(async (req, res) => {
+  const settings = await SchoolSettings.findOne({ key: 'global' }).select('academicYear').lean();
+  if (!settings?.academicYear) {
+    throw Object.assign(new Error('The school academic year has not been configured.'), { status: 409 });
+  }
+  await captureEnrollmentSnapshot(settings.academicYear);
+  const history = await StudentEnrollmentSnapshot.find()
+    .select('academicYear studentCount')
+    .sort({ academicYear: 1 })
+    .lean();
+  return res.json(history.map(({ academicYear, studentCount }) => ({ academicYear, studentCount })));
+}));
 
 router.get('/', authenticate, authorize(['admin', 'teacher', 'student', 'parent']), asyncHandler(async (req, res) => {
   const [settings, totalStudents, totalTeachers, totalClasses, feeTotals] = await Promise.all([

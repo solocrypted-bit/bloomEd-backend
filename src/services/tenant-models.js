@@ -15,6 +15,7 @@ const {
   Report,
   SchoolSettings,
   Student,
+  StudentEnrollmentSnapshot,
   Teacher,
   TimetableEntry,
   User
@@ -37,6 +38,7 @@ const tenantModels = [
   Report,
   SchoolSettings,
   Student,
+  StudentEnrollmentSnapshot,
   Teacher,
   TimetableEntry,
   User

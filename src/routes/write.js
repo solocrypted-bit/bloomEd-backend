@@ -4,6 +4,7 @@ const express = require('express');
 const { authenticate, authorize, asyncHandler } = require('../middleware/auth');
 const { mongoose } = require('../config/db');
 const { validateSchoolLogo } = require('../services/school-logo');
+const { captureEnrollmentSnapshot } = require('../services/enrollment-history');
 const { createLoginId, hashLoginId } = require('../services/login-credentials');
 const { ADMIN_ACCESS_FEATURES, hasAdminFeature } = require('../services/admin-access');
 const {
@@ -1086,7 +1087,10 @@ router.put('/settings', authenticate, authorize(['admin']), asyncHandler(async (
       throw badRequest('School logo position offsets must be integers between -25 and 25.');
     }
   }
-  const previous = await SchoolSettings.findOne({ key: 'global' }).select('term language timezone').lean();
+  const previous = await SchoolSettings.findOne({ key: 'global' }).select('term language timezone academicYear').lean();
+  if (previous?.academicYear && previous.academicYear !== values.academicYear.trim()) {
+    await captureEnrollmentSnapshot(previous.academicYear);
+  }
   const settings = await SchoolSettings.findOneAndUpdate(
     { key: 'global' },
     {
@@ -1102,6 +1106,7 @@ router.put('/settings', authenticate, authorize(['admin']), asyncHandler(async (
     },
     { new: true, upsert: true, runValidators: true }
   ).lean();
+  await captureEnrollmentSnapshot(settings.academicYear);
   return res.json({ settings: clean(settings) });
 }));
 

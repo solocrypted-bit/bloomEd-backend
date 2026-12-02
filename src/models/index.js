@@ -305,6 +305,12 @@ const SchoolSettings = createModel('SchoolSettings', {
 });
 SchoolSettings.schema.index({ schoolId: 1, key: 1 }, { unique: true });
 
+const StudentEnrollmentSnapshot = createModel('StudentEnrollmentSnapshot', {
+  academicYear: { type: String, required: true, trim: true },
+  studentCount: { type: Number, required: true, min: 0, validate: Number.isInteger }
+});
+StudentEnrollmentSnapshot.schema.index({ schoolId: 1, academicYear: 1 }, { unique: true });
+
 const Report = createModel('Report', {
   id: { type: String, required: true, unique: true, index: true },
   name: { type: String, required: true },
@@ -333,5 +339,6 @@ module.exports = {
   TimetableEntry,
   Message,
   SchoolSettings,
+  StudentEnrollmentSnapshot,
   Report
 };
