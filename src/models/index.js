@@ -291,6 +291,8 @@ const SchoolSettings = createModel('SchoolSettings', {
   key: { type: String, required: true, default: 'global' },
   schoolName: { type: String, required: true },
   schoolLogoData: { type: String, default: '', maxlength: 1400000 },
+  schoolLogoOffsetX: { type: Number, default: 0, min: -25, max: 25, validate: Number.isInteger },
+  schoolLogoOffsetY: { type: Number, default: 0, min: -25, max: 25, validate: Number.isInteger },
   primaryColor: { type: String, default: '#16a34a', match: /^#[0-9A-Fa-f]{6}$/ },
   academicYear: { type: String, required: true },
   term: { type: String, required: true },

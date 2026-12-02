@@ -356,7 +356,7 @@ const {
  *       required: true
  *       content:
  *         application/json:
- *           schema: { type: object, required: [schoolName, academicYear], properties: { schoolName: { type: string }, academicYear: { type: string }, schoolLogoData: { type: string, description: "Optional PNG, JPEG, or WebP data URL, maximum 1 MB" }, emailNotifications: { type: boolean }, smsNotifications: { type: boolean }, onlinePayments: { type: boolean }, lateFeePenalty: { type: boolean } } }
+ *           schema: { type: object, required: [schoolName, academicYear], properties: { schoolName: { type: string }, academicYear: { type: string }, schoolLogoData: { type: string, description: "Optional PNG, JPEG, or WebP data URL, maximum 1 MB" }, schoolLogoOffsetX: { type: integer, minimum: -25, maximum: 25 }, schoolLogoOffsetY: { type: integer, minimum: -25, maximum: 25 }, emailNotifications: { type: boolean }, smsNotifications: { type: boolean }, onlinePayments: { type: boolean }, lateFeePenalty: { type: boolean } } }
  *     responses:
  *       200: { description: Settings updated }
  */
@@ -1064,7 +1064,7 @@ router.post('/school-life/announcements', authenticate, authorize(['admin', 'tea
 }));
 
 router.put('/settings', authenticate, authorize(['admin']), asyncHandler(async (req, res) => {
-  const allowed = ['schoolName', 'academicYear', 'term', 'language', 'timezone', 'emailNotifications', 'smsNotifications', 'onlinePayments', 'lateFeePenalty', 'primaryColor', 'schoolLogoData'];
+  const allowed = ['schoolName', 'academicYear', 'term', 'language', 'timezone', 'emailNotifications', 'smsNotifications', 'onlinePayments', 'lateFeePenalty', 'primaryColor', 'schoolLogoData', 'schoolLogoOffsetX', 'schoolLogoOffsetY'];
   const values = {};
   for (const key of allowed) {
     if (Object.hasOwn(req.body || {}, key)) values[key] = req.body[key];
@@ -1079,6 +1079,12 @@ router.put('/settings', authenticate, authorize(['admin']), asyncHandler(async (
   }
   if (Object.hasOwn(values, 'schoolLogoData')) {
     values.schoolLogoData = validateSchoolLogo(values.schoolLogoData);
+  }
+  for (const key of ['schoolLogoOffsetX', 'schoolLogoOffsetY']) {
+    if (Object.hasOwn(values, key) &&
+        (!Number.isInteger(values[key]) || values[key] < -25 || values[key] > 25)) {
+      throw badRequest('School logo position offsets must be integers between -25 and 25.');
+    }
   }
   const previous = await SchoolSettings.findOne({ key: 'global' }).select('term language timezone').lean();
   const settings = await SchoolSettings.findOneAndUpdate(

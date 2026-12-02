@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { SchoolSettings } = require('../src/models');
 const { validateSchoolLogo } = require('../src/services/school-logo');
 
-function createSettings(primaryColor) {
+function createSettings(primaryColor, schoolLogoOffsetX, schoolLogoOffsetY) {
   return new SchoolSettings({
     schoolId: 'school-test',
     key: 'global',
@@ -11,13 +11,20 @@ function createSettings(primaryColor) {
     term: 'First Term',
     language: 'English',
     timezone: 'UTC',
-    ...(primaryColor === undefined ? {} : { primaryColor })
+    ...(primaryColor === undefined ? {} : { primaryColor }),
+    ...(schoolLogoOffsetX === undefined ? {} : { schoolLogoOffsetX }),
+    ...(schoolLogoOffsetY === undefined ? {} : { schoolLogoOffsetY })
   });
 }
 
 assert.equal(createSettings().primaryColor, '#16a34a');
+assert.equal(createSettings().schoolLogoOffsetX, 0);
+assert.equal(createSettings().schoolLogoOffsetY, 0);
 assert.equal(createSettings('#123ABC').validateSync(), undefined);
 assert.ok(createSettings('red').validateSync().errors.primaryColor);
+assert.equal(createSettings(undefined, -25, 25).validateSync(), undefined);
+assert.ok(createSettings(undefined, 26, 0).validateSync().errors.schoolLogoOffsetX);
+assert.ok(createSettings(undefined, 0, 1.5).validateSync().errors.schoolLogoOffsetY);
 assert.equal(validateSchoolLogo(''), '');
 assert.equal(validateSchoolLogo('data:image/png;base64,iVBORw0KGgo='), 'data:image/png;base64,iVBORw0KGgo=');
 assert.throws(() => validateSchoolLogo('data:image/png;base64,YWJj'), /contents do not match/);
