@@ -32,6 +32,8 @@ assert.deepEqual(isAuthorized({ role: 'parent', delegatedFeatures: ['finance'] }
   allowed: false,
   statusCode: 403
 });
+assert.deepEqual(isAuthorized({ role: 'parent' }, ['admin']), { allowed: false, statusCode: 403 });
+assert.equal(isAuthorized({ role: 'admin' }, ['admin']).allowed, true);
 assert.equal(isAuthorized({ role: 'admin' }, ['admin'], 'finance').allowed, true);
 assert.equal(isAuthorized(teacher, ['teacher']).allowed, true);
 assert.equal(ADMIN_ACCESS_FEATURES.length, 7);

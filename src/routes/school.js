@@ -344,7 +344,7 @@ router.get('/finance/fees', authenticate, authorize(['admin', 'student', 'parent
  *         description: Authorized payment records
  *   post:
  *     tags: [Finance]
- *     summary: Record a fee payment
+ *     summary: Record a fee payment (administrator only)
  *     security: [{ bearerAuth: [] }]
  *     requestBody:
  *       required: true
@@ -373,7 +373,7 @@ router.get('/finance/invoices', authenticate, authorize(['admin', 'parent'], 'fi
   res.json(await list(Invoice, await getStudentDataFilter(req.user, 'finance'), req));
 }));
 
-router.post('/finance/payments', authenticate, authorize(['admin', 'parent'], 'finance'), asyncHandler(async (req, res) => {
+router.post('/finance/payments', authenticate, authorize(['admin']), asyncHandler(async (req, res) => {
   const { studentId, feeId, amount } = req.body || {};
   if (
     typeof studentId !== 'string' ||
@@ -383,13 +383,6 @@ router.post('/finance/payments', authenticate, authorize(['admin', 'parent'], 'f
     amount <= 0
   ) {
     return res.status(400).json({ message: 'studentId, feeId, and a positive amount are required' });
-  }
-
-  if (req.user.role === 'parent') {
-    const child = await Student.findOne({ id: studentId, parentUserId: req.user.id }).lean();
-    if (!child) {
-      return res.status(403).json({ message: 'You cannot record payment for this student' });
-    }
   }
 
   const session = await mongoose.startSession();
