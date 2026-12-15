@@ -205,9 +205,11 @@ const {
  *       required: true
  *       content:
  *         application/json:
- *           schema: { type: object, required: [studentId, subject, assessment, score], properties: { studentId: { type: string }, subject: { type: string }, assessment: { type: string }, score: { type: number, minimum: 0, maximum: 100 }, term: { type: string }, remark: { type: string } } }
+ *           schema: { type: object, required: [studentId, subject, assessment, score], properties: { studentId: { type: string }, subject: { type: string }, assessment: { type: string }, assessmentType: { type: string, enum: [Test, Exam] }, testWeight: { type: integer, enum: [30, 40] }, score: { type: number, minimum: 0, maximum: 100 }, term: { type: string }, remark: { type: string } } }
  *     responses:
- *       201: { description: Grade saved }
+ *       200: { description: Assessment component saved or updated }
+ *       201: { description: Legacy grade saved }
+ *       409: { description: Assessment component weights do not match }
  * /api/academics/attendance:
  *   post:
  *     tags: [Academics]
@@ -919,11 +921,31 @@ router.post('/assignment-submissions', authenticate, authorize(['student']), asy
 }));
 
 router.post('/academics/grades', authenticate, authorize(['admin', 'teacher'], 'academics'), asyncHandler(async (req, res) => {
-  const { studentId, subject, score, assessment, term = '', remark = '' } = req.body || {};
+  const {
+    studentId,
+    subject,
+    score,
+    assessment,
+    assessmentType,
+    testWeight,
+    term = '',
+    remark = ''
+  } = req.body || {};
   if (typeof studentId !== 'string' || typeof subject !== 'string' || !subject.trim() ||
       typeof assessment !== 'string' || !assessment.trim() ||
       typeof score !== 'number' || score < 0 || score > 100) {
     throw badRequest('studentId, subject, assessment, and a score from 0 to 100 are required');
+  }
+  if (assessmentType === undefined && testWeight !== undefined) {
+    throw badRequest('assessmentType is required when testWeight is provided');
+  }
+  if (assessmentType !== undefined &&
+      (!['Test', 'Exam'].includes(assessmentType) || ![30, 40].includes(testWeight))) {
+    throw badRequest('assessmentType must be Test or Exam and testWeight must be 30 or 40');
+  }
+  const maximumScore = assessmentType === 'Test' ? testWeight : 100 - testWeight;
+  if (assessmentType !== undefined && score > maximumScore) {
+    throw badRequest(`${assessmentType} score cannot exceed ${maximumScore}`);
   }
   const student = await Student.findOne({ id: studentId, status: 'active' }).lean();
   if (!student) throw notFound('Student was not found');
@@ -933,14 +955,59 @@ router.post('/academics/grades', authenticate, authorize(['admin', 'teacher'], '
       throw Object.assign(new Error('You cannot grade this student'), { status: 403 });
     }
   }
+  const normalizedSubject = subject.trim();
+  const normalizedTerm = typeof term === 'string' ? term.trim() : '';
+  if (assessmentType !== undefined) {
+    const settings = await SchoolSettings.findOne({ key: 'global' }).select('academicYear').lean();
+    const academicYear = String(settings?.academicYear || '').trim();
+    const oppositeType = assessmentType === 'Test' ? 'Exam' : 'Test';
+    const componentFilter = {
+      studentId: student.id,
+      subjectKey: normalizedSubject.toLowerCase(),
+      termKey: normalizedTerm.toLowerCase(),
+      academicYear
+    };
+    const pairedGrade = await Grade.findOne({
+      ...componentFilter,
+      assessmentType: oppositeType
+    }).select('testWeight').lean();
+    if (pairedGrade && pairedGrade.testWeight !== testWeight) {
+      throw Object.assign(
+        new Error(`The existing ${oppositeType} uses a ${pairedGrade.testWeight}% test weighting`),
+        { status: 409 }
+      );
+    }
+    const grade = await Grade.findOneAndUpdate(
+      { ...componentFilter, assessmentType },
+      {
+        $set: {
+          studentName: student.name,
+          className: student.className,
+          teacher: req.user.name,
+          subject: normalizedSubject,
+          subjectKey: componentFilter.subjectKey,
+          term: normalizedTerm,
+          termKey: componentFilter.termKey,
+          academicYear,
+          assessment: assessment.trim(),
+          score,
+          testWeight,
+          remark: typeof remark === 'string' ? remark.trim() : ''
+        },
+        $setOnInsert: { id: randomUUID() }
+      },
+      { new: true, upsert: true, runValidators: true }
+    ).lean();
+    return res.status(200).json({ grade: clean(grade) });
+  }
   const grade = await Grade.create({
     id: randomUUID(),
     studentId: student.id,
     studentName: student.name,
     className: student.className,
     teacher: req.user.name,
-    subject: subject.trim(),
-    term: typeof term === 'string' ? term.trim() : '',
+    subject: normalizedSubject,
+    term: normalizedTerm,
     assessment: assessment.trim(),
     score,
     remark: typeof remark === 'string' ? remark.trim() : ''

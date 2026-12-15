@@ -118,12 +118,21 @@ const Grade = createModel('Grade', {
   studentName: { type: String, required: true },
   className: { type: String, required: true, index: true },
   term: { type: String, default: '' },
+  academicYear: { type: String, default: '' },
   teacher: { type: String, default: '' },
   subject: { type: String, required: true },
+  subjectKey: { type: String },
+  termKey: { type: String },
   assessment: { type: String, required: true },
+  assessmentType: { type: String, enum: ['Test', 'Exam'] },
+  testWeight: { type: Number, enum: [30, 40] },
   score: { type: Number, required: true, min: 0, max: 100 },
   remark: { type: String, default: '' }
 });
+Grade.schema.index(
+  { schoolId: 1, studentId: 1, subjectKey: 1, termKey: 1, academicYear: 1, assessmentType: 1 },
+  { unique: true, partialFilterExpression: { assessmentType: { $exists: true } } }
+);
 
 const LessonPlan = createModel('LessonPlan', {
   id: { type: String, required: true, unique: true, index: true },
