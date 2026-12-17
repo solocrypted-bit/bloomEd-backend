@@ -247,6 +247,13 @@ const {
  *           schema: { type: object, properties: { subject: { type: string }, topic: { type: string }, className: { type: string }, content: { type: string }, status: { type: string, enum: [Draft, Submitted, Approved, Rejected] } } }
  *     responses:
  *       200: { description: Lesson plan updated }
+ *   delete:
+ *     tags: [Academics]
+ *     summary: Delete a lesson plan
+ *     security: [{ bearerAuth: [] }]
+ *     parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+ *     responses:
+ *       200: { description: Lesson plan deleted }
  * /api/assignment-submissions:
  *   get:
  *     tags: [Assignments]
@@ -1139,6 +1146,20 @@ router.put('/academics/lesson-plans/:id', authenticate, authorize(['admin', 'tea
   if (req.body?.title && !req.body.topic) plan.topic = req.body.title;
   await plan.save();
   return res.json({ lessonPlan: clean(plan.toObject()) });
+}));
+
+router.delete('/academics/lesson-plans/:id', authenticate, authorize(['admin', 'teacher'], 'academics'), asyncHandler(async (req, res) => {
+  const plan = await LessonPlan.findOne({ id: req.params.id });
+  if (!plan) throw notFound('Lesson plan was not found');
+  if (req.user.role === 'teacher' && !hasAdminFeature(req.user, 'academics')) {
+    const teacher = await Teacher.findOne({ userId: req.user.id }).lean();
+    if (!teacher || !teacher.classNames.includes(plan.className) ||
+        (plan.teacherUserId !== req.user.id && plan.teacherName !== req.user.name)) {
+      throw Object.assign(new Error('You cannot delete this lesson plan'), { status: 403 });
+    }
+  }
+  await plan.deleteOne();
+  return res.json({ deleted: true, id: req.params.id });
 }));
 
 router.post('/school-life/announcements', authenticate, authorize(['admin', 'teacher'], 'school_life'), asyncHandler(async (req, res) => {
