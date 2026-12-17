@@ -1015,6 +1015,34 @@ router.post('/academics/grades', authenticate, authorize(['admin', 'teacher'], '
   return res.status(201).json({ grade: clean(grade.toObject()) });
 }));
 
+router.delete('/academics/grades', authenticate, authorize(['admin', 'teacher'], 'academics'), asyncHandler(async (req, res) => {
+  const { studentId, subject, term = '', academicYear = '' } = req.query;
+  if (typeof studentId !== 'string' || !studentId ||
+      typeof subject !== 'string' || !subject.trim()) {
+    throw badRequest('studentId and subject are required');
+  }
+  const student = await Student.findOne({ id: studentId, status: 'active' }).lean();
+  if (!student) throw notFound('Student was not found');
+  if (req.user.role === 'teacher' && !hasAdminFeature(req.user, 'academics')) {
+    const teacher = await Teacher.findOne({ userId: req.user.id }).lean();
+    if (!teacher || !teacher.classNames.includes(student.className)) {
+      throw Object.assign(new Error('You cannot grade this student'), { status: 403 });
+    }
+  }
+  const normalizedSubject = subject.trim();
+  const normalizedTerm = typeof term === 'string' ? term.trim() : '';
+  const normalizedYear = typeof academicYear === 'string' ? academicYear.trim() : '';
+  const result = await Grade.deleteMany({
+    studentId,
+    $or: [
+      { subjectKey: normalizedSubject.toLowerCase(), termKey: normalizedTerm.toLowerCase(), academicYear: normalizedYear },
+      { subject: normalizedSubject, term: normalizedTerm, academicYear: normalizedYear },
+      { subject: normalizedSubject, term: normalizedTerm, academicYear: '' }
+    ]
+  });
+  return res.json({ deleted: result.deletedCount || 0 });
+}));
+
 router.post('/academics/attendance', authenticate, authorize(['admin', 'teacher'], 'academics'), asyncHandler(async (req, res) => {
   const { studentId, date, present, term = '', week = 1, weekday = '' } = req.body || {};
   if (typeof studentId !== 'string' || typeof date !== 'string' || typeof present !== 'boolean') {
