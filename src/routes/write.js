@@ -1039,14 +1039,23 @@ router.delete('/academics/grades', authenticate, authorize(['admin', 'teacher'],
   const normalizedSubject = subject.trim();
   const normalizedTerm = typeof term === 'string' ? term.trim() : '';
   const normalizedYear = typeof academicYear === 'string' ? academicYear.trim() : '';
-  const result = await Grade.deleteMany({
-    studentId,
-    $or: [
-      { subjectKey: normalizedSubject.toLowerCase(), termKey: normalizedTerm.toLowerCase(), academicYear: normalizedYear },
-      { subject: normalizedSubject, term: normalizedTerm, academicYear: normalizedYear },
-      { subject: normalizedSubject, term: normalizedTerm, academicYear: '' }
-    ]
-  });
+  const subjectKey = normalizedSubject.toLowerCase();
+  const termKey = normalizedTerm.toLowerCase();
+  const candidates = await Grade.find({ studentId }).lean();
+  const ids = candidates
+    .filter(grade => (
+      String(grade.subjectKey || grade.subject || '').trim().toLowerCase() === subjectKey &&
+      (!normalizedTerm ||
+        String(grade.termKey || grade.term || '').trim().toLowerCase() === termKey) &&
+      (!normalizedYear ||
+        String(grade.academicYear || '').trim() === normalizedYear ||
+        !String(grade.academicYear || '').trim())
+    ))
+    .map(grade => grade.id)
+    .filter(Boolean);
+  const result = ids.length
+    ? await Grade.deleteMany({ id: { $in: ids } })
+    : { deletedCount: 0 };
   return res.json({ deleted: result.deletedCount || 0 });
 }));
 
