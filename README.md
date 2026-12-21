@@ -123,7 +123,7 @@ origin for CORS to allow requests.
 - School life reads: `GET /api/school-life/announcements`,
   `/api/school-life/library`, `/api/school-life/library/borrowed`,
   `/api/school-life/timetable`, `/api/school-life/messages`
-- School life writes: `POST /api/school-life/announcements`,
+- School life writes: admin-only `POST /api/school-life/announcements`,
   `/api/school-life/library`, `/api/school-life/library/{id}/borrow`,
   `/api/school-life/library/returns/{id}`, `/api/school-life/timetable`,
   `/api/school-life/messages`

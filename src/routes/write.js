@@ -275,7 +275,7 @@ const {
  * /api/school-life/announcements:
  *   post:
  *     tags: [SchoolLife]
- *     summary: Publish an announcement
+ *     summary: Publish an announcement (administrators only)
  *     security: [{ bearerAuth: [] }]
  *     requestBody:
  *       required: true
@@ -1171,7 +1171,7 @@ router.delete('/academics/lesson-plans/:id', authenticate, authorize(['admin', '
   return res.json({ deleted: true, id: req.params.id });
 }));
 
-router.post('/school-life/announcements', authenticate, authorize(['admin', 'teacher'], 'school_life'), asyncHandler(async (req, res) => {
+router.post('/school-life/announcements', authenticate, authorize(['admin'], 'school_life'), asyncHandler(async (req, res) => {
   const { title, content, message, audience = 'All', priority = 'Normal' } = req.body || {};
   const body = content || message;
   if (typeof title !== 'string' || !title.trim() || typeof body !== 'string' || !body.trim()) {
