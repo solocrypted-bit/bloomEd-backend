@@ -9,9 +9,7 @@
     "check": "node scripts/check.js",
     "test:tenancy": "node scripts/test-tenant-isolation.js",
     "test:school-theme": "node scripts/test-school-theme.js",
-    "test:admin-access": "node scripts/test-admin-access.js",
-    "seed:admin": "node scripts/seed-admin.js",
-    "seed:demo": "node scripts/seed-demo.js"
+    "test:admin-access": "node scripts/test-admin-access.js"
   },
   "engines": {
     "node": ">=20"
