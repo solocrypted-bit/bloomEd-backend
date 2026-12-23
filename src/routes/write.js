@@ -1237,6 +1237,27 @@ router.put('/settings', authenticate, authorize(['admin']), asyncHandler(async (
   return res.json({ settings: clean(settings) });
 }));
 
+router.put('/result-formats', authenticate, authorize(['admin', 'teacher']), asyncHandler(async (req, res) => {
+  const term = typeof req.body?.term === 'string' ? req.body.term.trim() : '';
+  const testWeight = Number(req.body?.testWeight);
+  if (!term) throw badRequest('Term is required.');
+  if (![30, 40].includes(testWeight)) throw badRequest('Result format must use 30 or 40 as the CA / Test weight.');
+
+  const settings = await SchoolSettings.findOne({ key: 'global' }).lean();
+  if (!settings) throw badRequest('School settings have not been configured.');
+  const formats = settings.resultFormats instanceof Map
+    ? Object.fromEntries(settings.resultFormats)
+    : { ...(settings.resultFormats || {}) };
+  formats[term] = testWeight;
+
+  const updated = await SchoolSettings.findOneAndUpdate(
+    { key: 'global' },
+    { $set: { resultFormats: formats } },
+    { new: true, runValidators: true }
+  ).lean();
+  return res.json({ resultFormats: updated.resultFormats || formats });
+}));
+
 router.post('/school-life/library', authenticate, authorize(['admin'], 'school_life'), asyncHandler(async (req, res) => {
   const { title, author, category = '', copies } = req.body || {};
   if (typeof title !== 'string' || !title.trim() || typeof author !== 'string' || !author.trim() ||
