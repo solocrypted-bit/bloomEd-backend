@@ -306,6 +306,7 @@ const SchoolSettings = createModel('SchoolSettings', {
   primaryColor: { type: String, default: '#16a34a', match: /^#[0-9A-Fa-f]{6}$/ },
   academicYear: { type: String, required: true },
   term: { type: String, required: true },
+  resultFormats: { type: Map, of: Number, default: {} },
   language: { type: String, required: true },
   timezone: { type: String, required: true },
   emailNotifications: { type: Boolean, default: false },

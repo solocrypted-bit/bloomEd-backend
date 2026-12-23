@@ -1192,7 +1192,7 @@ router.post('/school-life/announcements', authenticate, authorize(['admin'], 'sc
 }));
 
 router.put('/settings', authenticate, authorize(['admin']), asyncHandler(async (req, res) => {
-  const allowed = ['schoolName', 'academicYear', 'term', 'language', 'timezone', 'emailNotifications', 'smsNotifications', 'onlinePayments', 'lateFeePenalty', 'primaryColor', 'schoolLogoData', 'schoolLogoOffsetX', 'schoolLogoOffsetY'];
+  const allowed = ['schoolName', 'academicYear', 'term', 'resultFormats', 'language', 'timezone', 'emailNotifications', 'smsNotifications', 'onlinePayments', 'lateFeePenalty', 'primaryColor', 'schoolLogoData', 'schoolLogoOffsetX', 'schoolLogoOffsetY'];
   const values = {};
   for (const key of allowed) {
     if (Object.hasOwn(req.body || {}, key)) values[key] = req.body[key];
@@ -1207,6 +1207,17 @@ router.put('/settings', authenticate, authorize(['admin']), asyncHandler(async (
   }
   if (Object.hasOwn(values, 'schoolLogoData')) {
     values.schoolLogoData = validateSchoolLogo(values.schoolLogoData);
+  }
+  if (Object.hasOwn(values, 'resultFormats')) {
+    if (!values.resultFormats || typeof values.resultFormats !== 'object' || Array.isArray(values.resultFormats)) {
+      throw badRequest('Result formats must be an object keyed by term.');
+    }
+    values.resultFormats = Object.fromEntries(Object.entries(values.resultFormats).map(([term, testWeight]) => {
+      if (!term.trim() || ![30, 40].includes(Number(testWeight))) {
+        throw badRequest('Each result format must use 30 or 40 as the CA / Test weight.');
+      }
+      return [term.trim(), Number(testWeight)];
+    }));
   }
   for (const key of ['schoolLogoOffsetX', 'schoolLogoOffsetY']) {
     if (Object.hasOwn(values, key) &&
@@ -1226,7 +1237,7 @@ router.put('/settings', authenticate, authorize(['admin']), asyncHandler(async (
         ...values,
         schoolName: values.schoolName.trim(),
         academicYear: values.academicYear.trim(),
-        term: previous?.term || 'First Term',
+        term: typeof values.term === 'string' && values.term.trim() ? values.term.trim() : previous?.term || 'First Term',
         language: previous?.language || 'English',
         timezone: previous?.timezone || 'Africa/Lagos'
       }
