@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const express = require('express');
 const { authenticate, authorize, asyncHandler } = require('../middleware/auth');
 const { mongoose } = require('../config/db');
-const { validateSchoolLogo } = require('../services/school-logo');
+const { validateSchoolLogo, validateProfileImage } = require('../services/school-logo');
 const { captureEnrollmentSnapshot } = require('../services/enrollment-history');
 const { createLoginId, hashLoginId } = require('../services/login-credentials');
 const { ADMIN_ACCESS_FEATURES, hasAdminFeature } = require('../services/admin-access');
@@ -488,11 +488,12 @@ router.post('/users', authenticate, authorize(['admin']), asyncHandler(async (re
 }));
 
 router.post('/students', authenticate, authorize(['admin'], 'student_directory'), asyncHandler(async (req, res) => {
-  const { name, classId, parent, parentEmail, email } = req.body || {};
+  const { name, classId, parent, parentEmail, email, profileImage } = req.body || {};
   if (typeof name !== 'string' || !name.trim() || typeof classId !== 'string') {
     throw badRequest('Student name and classId are required');
   }
   const classroom = await findClassOrFail(classId);
+  const validatedProfileImage = validateProfileImage(profileImage || '');
   if (email && (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || email.length > 254)) {
     throw badRequest('Student email must be valid when provided');
   }
@@ -528,6 +529,7 @@ router.post('/students', authenticate, authorize(['admin'], 'student_directory')
         gradeLevel: classroom.grade || classroom.name,
         parentName: typeof parent === 'string' ? parent.trim() : '',
         parentEmail: typeof parentEmail === 'string' ? parentEmail.trim().toLowerCase() : '',
+        profileImage: validatedProfileImage,
         status: 'active'
       }], { session });
       student = created[0];

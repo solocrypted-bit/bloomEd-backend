@@ -81,6 +81,7 @@ const Student = createModel('Student', {
   gradeLevel: { type: String, required: true },
   parentName: { type: String, default: '' },
   parentEmail: { type: String, default: '', lowercase: true, trim: true },
+  profileImage: { type: String, default: '', maxlength: 1400000 },
   attendance: { type: Number, min: 0, max: 100, default: 0 },
   status: { type: String, enum: ['active', 'inactive'], default: 'active' }
 });
