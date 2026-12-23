@@ -1237,7 +1237,7 @@ router.put('/settings', authenticate, authorize(['admin']), asyncHandler(async (
   return res.json({ settings: clean(settings) });
 }));
 
-router.put('/result-formats', authenticate, authorize(['admin', 'teacher']), asyncHandler(async (req, res) => {
+router.put('/result-formats', authenticate, authorize(['admin']), asyncHandler(async (req, res) => {
   const term = typeof req.body?.term === 'string' ? req.body.term.trim() : '';
   const testWeight = Number(req.body?.testWeight);
   if (!term) throw badRequest('Term is required.');
