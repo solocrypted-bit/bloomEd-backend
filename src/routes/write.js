@@ -969,23 +969,12 @@ router.post('/academics/grades', authenticate, authorize(['admin', 'teacher'], '
   if (assessmentType !== undefined) {
     const settings = await SchoolSettings.findOne({ key: 'global' }).select('academicYear').lean();
     const academicYear = String(settings?.academicYear || '').trim();
-    const oppositeType = assessmentType === 'Test' ? 'Exam' : 'Test';
     const componentFilter = {
       studentId: student.id,
       subjectKey: normalizedSubject.toLowerCase(),
       termKey: normalizedTerm.toLowerCase(),
       academicYear
     };
-    const pairedGrade = await Grade.findOne({
-      ...componentFilter,
-      assessmentType: oppositeType
-    }).select('testWeight').lean();
-    if (pairedGrade && pairedGrade.testWeight !== testWeight) {
-      throw Object.assign(
-        new Error(`The existing ${oppositeType} uses a ${pairedGrade.testWeight}% test weighting`),
-        { status: 409 }
-      );
-    }
     const grade = await Grade.findOneAndUpdate(
       { ...componentFilter, assessmentType },
       {
